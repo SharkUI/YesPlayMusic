@@ -127,8 +127,8 @@ export default {
     },
   },
   watch: {
-    keywords: function (newKeywords) {
-      if (newKeywords.length === 0) return;
+    keywords() {
+      if (this.$route.name !== 'search') return;
       this.getData();
     },
   },
@@ -164,6 +164,15 @@ export default {
         });
     },
     getData() {
+      if (!this.keywords) {
+        this.artists = [];
+        this.albums = [];
+        this.tracks = [];
+        this.playlists = [];
+        this.musicVideos = [];
+        this.show = true;
+        return;
+      }
       setTimeout(() => {
         if (!this.show) NProgress.start();
       }, 1000);

@@ -61,15 +61,19 @@
     </ContextMenu>
 
     <div :style="listStyles">
-      <TrackListItem
-        v-for="(track, index) in tracks"
-        :key="itemKey === 'id' ? track.id : `${track.id}${index}`"
-        :track-prop="track"
-        :track-no="index + 1"
-        :highlight-playing-track="highlightPlayingTrack"
-        @dblclick.native="playThisList(track.id || track.songId)"
-        @click.right.native="openMenu($event, track, index)"
-      />
+      <template v-for="(track, index) in tracks">
+        <TrackListItem
+          v-if="track"
+          :key="itemKey === 'id' ? track.id : `${track.id}${index}`"
+          :track-prop="track"
+          :track-no="index + 1"
+          :highlight-playing-track="highlightPlayingTrack"
+          @play-track="playThisList(track.id || track.songId)"
+          @track-menu="openMenu($event, track, index)"
+          @dblclick.native="playThisList(track.id || track.songId)"
+          @click.right.native="openMenu($event, track, index)"
+        />
+      </template>
     </div>
   </div>
 </template>

@@ -2,7 +2,10 @@
   <transition name="slide-up">
     <div
       class="lyrics-page"
-      :class="{ 'no-lyric': noLyric }"
+      :class="{
+        'no-lyric': noLyric,
+        'phone-show-lyrics': mobileLyrics && !noLyric,
+      }"
       :data-theme="theme"
     >
       <div
@@ -30,6 +33,22 @@
         :style="{ background }"
       ></div>
 
+      <div class="phone-only phone-player-tabs">
+        <button
+          :aria-pressed="!mobileLyrics || noLyric"
+          @click="mobileLyrics = false"
+          >{{ $t('next.nowPlaying') }}</button
+        >
+        <button
+          :aria-pressed="mobileLyrics && !noLyric"
+          :disabled="noLyric"
+          @click="mobileLyrics = true"
+          >{{ $t('mobile.lyrics') }}</button
+        >
+        <button v-if="!player.isPersonalFM" @click="openQueue">{{
+          $t('player.nextUp')
+        }}</button>
+      </div>
       <div class="left-side">
         <div>
           <div v-if="settings.showLyricsTime" class="date">
@@ -285,7 +304,7 @@
         </transition>
       </div>
       <div class="close-button" @click="toggleLyrics">
-        <button>
+        <button :aria-label="$t('mobile.close')">
           <svg-icon icon-class="arrow-down" />
         </button>
       </div>
@@ -330,6 +349,7 @@ export default {
   },
   data() {
     return {
+      mobileLyrics: false,
       lyricsInterval: null,
       lyric: [],
       tlyric: [],
@@ -458,6 +478,7 @@ export default {
       this.getCoverColor();
     },
     showLyrics(show) {
+      if (show) this.mobileLyrics = false;
       if (show) {
         this.setLyricsInterval();
         this.$store.commit('enableScrolling', false);
@@ -503,6 +524,10 @@ export default {
     clearInterval(this.lyricsInterval);
   },
   methods: {
+    openQueue() {
+      this.toggleLyrics();
+      if (this.$route.name !== 'next') this.$router.push({ name: 'next' });
+    },
     ...mapMutations(['toggleLyrics', 'updateModal']),
     ...mapActions(['likeATrack']),
     initDate() {

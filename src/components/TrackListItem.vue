@@ -29,6 +29,23 @@
         ></svg-icon>
       </button>
     </div>
+    <button
+      class="phone-only phone-track"
+      :aria-label="$t('common.play') + ' ' + track.name"
+      @click.stop="$event.detail < 2 && $emit('play-track')"
+      @dblclick.stop
+    >
+      <strong>{{ track.name }}</strong>
+      <span>{{ artists.map(artist => artist.name).join(', ') }}</span>
+    </button>
+    <button
+      class="phone-only phone-more"
+      :aria-label="$t('mobile.more') + ' · ' + track.name"
+      @click.stop="$emit('track-menu', $event)"
+      @dblclick.stop
+    >
+      <svg-icon icon-class="more" />
+    </button>
     <div class="title-and-artist">
       <div class="container">
         <div class="title">

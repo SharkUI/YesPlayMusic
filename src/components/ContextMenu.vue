@@ -1,5 +1,13 @@
 <template>
   <div ref="contextMenu" class="context-menu">
+    <button
+      v-if="showMenu"
+      class="phone-only sheet-backdrop"
+      tabindex="-1"
+      :aria-label="$t('mobile.close')"
+      @mousedown.prevent
+      @click.stop="closeMenu"
+    />
     <div
       v-if="showMenu"
       ref="menu"
@@ -7,6 +15,7 @@
       tabindex="-1"
       :style="{ top: top, left: left }"
       @blur="closeMenu"
+      @keydown.esc="closeMenu"
       @click="closeMenu"
     >
       <slot></slot>

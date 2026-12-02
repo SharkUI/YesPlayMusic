@@ -1,4 +1,5 @@
 export default {
+  mobile: { more: '更多', lyrics: '歌詞', close: '收起' },
   common: {
     play: '播放',
     songs: '首歌',

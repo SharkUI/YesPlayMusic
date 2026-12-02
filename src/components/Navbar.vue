@@ -1,6 +1,9 @@
 <template>
   <div>
-    <nav :class="{ 'has-custom-titlebar': hasCustomTitlebar }">
+    <nav
+      class="desktop-nav"
+      :class="{ 'has-custom-titlebar': hasCustomTitlebar }"
+    >
       <Win32Titlebar v-if="enableWin32Titlebar" />
       <LinuxTitlebar v-if="enableLinuxTitlebar" />
       <div class="navigation-buttons">
@@ -35,6 +38,8 @@
                 ref="searchInput"
                 v-model="keywords"
                 type="search"
+                enterkeyhint="search"
+                :aria-label="$t('nav.search')"
                 :placeholder="inputFocus ? '' : $t('nav.search')"
                 @keydown.enter="doSearch"
                 @focus="inputFocus = true"
@@ -51,7 +56,27 @@
         />
       </div>
     </nav>
+    <button
+      v-if="$route.name === 'login'"
+      class="phone-only phone-account"
+      :aria-label="$t('library.userProfileMenu.settings')"
+      @click="showUserProfileMenu"
+    >
+      <img :src="avatarUrl" alt="" />
+    </button>
 
+    <nav class="phone-tabs phone-only" aria-label="YesPlayMusic">
+      <router-link
+        v-for="tab in tabs"
+        :key="tab.name"
+        :to="{ name: tab.name }"
+        :class="{ selected: activeTab === tab.name }"
+        :aria-current="activeTab === tab.name ? 'page' : null"
+      >
+        <svg-icon :icon-class="tab.icon" />
+        <span>{{ $t('nav.' + tab.name) }}</span>
+      </router-link>
+    </nav>
     <ContextMenu ref="userProfileMenu">
       <div class="item" @click="toSettings">
         <svg-icon icon-class="settings" />
@@ -99,6 +124,12 @@ export default {
   data() {
     return {
       inputFocus: false,
+      tabs: [
+        { name: 'home', icon: 'home' },
+        { name: 'explore', icon: 'compass' },
+        { name: 'search', icon: 'search' },
+        { name: 'library', icon: 'library' },
+      ],
       langs: ['zh-CN', 'zh-TW', 'en', 'tr'],
       keywords: '',
       enableWin32Titlebar: false,
@@ -109,6 +140,21 @@ export default {
     ...mapState(['settings', 'data']),
     isLooseLoggedIn() {
       return isLooseLoggedIn();
+    },
+    activeTab() {
+      const name = this.$route.name;
+      if (name === 'searchType') return 'search';
+      if (
+        [
+          'login',
+          'loginAccount',
+          'loginUsername',
+          'likedSongs',
+          'settings',
+        ].includes(name)
+      )
+        return 'library';
+      return name;
     },
     avatarUrl() {
       return this.data?.user?.avatarUrl && this.isLooseLoggedIn
@@ -134,8 +180,11 @@ export default {
       if (where === 'back') this.$router.go(-1);
       else this.$router.go(1);
     },
-    doSearch() {
+    doSearch(event) {
+      if (event.isComposing || event.keyCode === 229) return;
+      this.keywords = this.keywords.trim();
       if (!this.keywords) return;
+      this.$refs.searchInput.blur();
       if (
         this.$route.name === 'search' &&
         this.$route.params.keywords === this.keywords

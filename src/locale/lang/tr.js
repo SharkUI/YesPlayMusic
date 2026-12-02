@@ -1,4 +1,5 @@
 export default {
+  mobile: { more: 'Diğer', lyrics: 'Şarkı sözleri', close: 'Kapat' },
   common: {
     play: 'OYNAT',
     songs: 'Müzikler',

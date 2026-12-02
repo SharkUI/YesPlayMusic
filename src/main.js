@@ -11,6 +11,7 @@ import { recoverArtwork } from '@/utils/artwork';
 
 import { dailyTask } from '@/utils/common';
 import '@/assets/css/global.scss';
+import '@/assets/css/mobile.scss';
 import NProgress from 'nprogress';
 import '@/assets/css/nprogress.css';
 

@@ -1,4 +1,5 @@
 export default {
+  mobile: { more: 'More', lyrics: 'Lyrics', close: 'Close' },
   common: {
     play: 'PLAY',
     songs: 'Songs',

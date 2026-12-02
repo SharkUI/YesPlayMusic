@@ -22,6 +22,35 @@
         :silent="true"
       ></vue-slider>
     </div>
+    <div class="phone-only mini-controls">
+      <button
+        class="mini-song"
+        :aria-label="$t('next.nowPlaying') + ' · ' + currentTrack.name"
+        @click.stop="toggleLyrics"
+      >
+        <img
+          :src="currentTrack.al && currentTrack.al.picUrl | resizeImage(224)"
+          alt=""
+        />
+        <span
+          ><strong>{{ currentTrack.name }}</strong
+          ><small>{{
+            (currentTrack.ar || []).map(artist => artist.name).join(', ')
+          }}</small></span
+        >
+      </button>
+      <button-icon
+        :aria-label="$t(player.playing ? 'player.pause' : 'player.play')"
+        @click.native.stop="playOrPause"
+      >
+        <svg-icon :icon-class="player.playing ? 'pause' : 'play'" />
+      </button-icon>
+      <button-icon
+        :aria-label="$t('player.next')"
+        @click.native.stop="playNextTrack"
+        ><svg-icon icon-class="next"
+      /></button-icon>
+    </div>
     <div class="controls">
       <div class="playing">
         <div class="container" @click.stop>

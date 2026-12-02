@@ -1,5 +1,12 @@
 <template>
-  <div id="app" :class="{ 'user-select-none': userSelectNone }">
+  <div
+    id="app"
+    :class="{
+      'user-select-none': userSelectNone,
+      'with-player': enablePlayer && showPlayer,
+      searching: $route.name === 'search' || $route.name === 'searchType',
+    }"
+  >
     <Scrollbar v-show="!showLyrics" ref="scrollbar" />
     <Navbar v-show="showNavbar" ref="navbar" />
     <main
@@ -8,7 +15,10 @@
       @scroll="handleScroll"
     >
       <keep-alive>
-        <router-view v-if="$route.meta.keepAlive"></router-view>
+        <router-view
+          v-if="$route.meta.keepAlive"
+          @profile-menu="$refs.navbar.showUserProfileMenu($event)"
+        ></router-view>
       </keep-alive>
       <router-view v-if="!$route.meta.keepAlive"></router-view>
     </main>

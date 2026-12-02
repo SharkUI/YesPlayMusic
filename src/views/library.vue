@@ -1,11 +1,18 @@
 <template>
-  <div v-show="show" ref="library">
+  <div v-show="show" ref="library" class="library-page">
     <h1>
       <img
         class="avatar"
         :src="data.user.avatarUrl | avatarImage"
         loading="lazy"
-      />{{ data.user.nickname }}{{ $t('library.sLibrary') }}
+      /><span>{{ data.user.nickname }}{{ $t('library.sLibrary') }}</span>
+      <button
+        class="phone-only phone-account"
+        :aria-label="$t('library.userProfileMenu.settings')"
+        @click="$emit('profile-menu', $event)"
+      >
+        <img :src="data.user.avatarUrl | avatarImage" alt="" />
+      </button>
     </h1>
     <div class="section-one">
       <div class="liked-songs" @click="goToLikedSongsList">
@@ -32,6 +39,12 @@
         </div>
       </div>
       <div class="songs">
+        <router-link
+          v-if="liked.songsWithDetails.length > 3"
+          class="phone-only liked-more"
+          to="/library/liked-songs"
+          >{{ $t('home.seeMore') }}</router-link
+        >
         <TrackList
           :id="liked.playlists.length > 0 ? liked.playlists[0].id : 0"
           :tracks="liked.songsWithDetails"
