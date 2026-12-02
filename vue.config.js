@@ -29,9 +29,12 @@ module.exports = {
     manifestOptions: {
       background_color: '#335eea',
     },
-    // workboxOptions: {
-    //   swSrc: "dev/sw.js",
-    // },
+    workboxOptions: {
+      // Activate updates even when Home keeps a player iframe open.
+      skipWaiting: true,
+      clientsClaim: true,
+      importWorkboxFrom: 'local',
+    },
   },
   pages: {
     index: {

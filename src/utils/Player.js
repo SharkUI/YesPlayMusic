@@ -355,18 +355,23 @@ export default class {
       /^\/media\/[a-f0-9]{48}$/.test(source)
     ) {
       const track = this.currentTrack;
-      this._howler.once('play', () => {
-        fetch(source.replace('/media/', '/archive/'), {
-          method: 'POST',
-          credentials: 'omit',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: track.id,
-            title: track.name,
-            artist: (track.ar || []).map(artist => artist.name).join(', '),
-          }),
-          keepalive: true,
-        }).catch(() => {});
+      this._howler.once('play', async () => {
+        try {
+          const response = await fetch(source.replace('/media/', '/archive/'), {
+            method: 'POST',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: track.id,
+              title: track.name,
+              artist: (track.ar || []).map(artist => artist.name).join(', '),
+            }),
+            keepalive: true,
+          });
+          if (!response.ok) throw new Error('Archive request failed');
+        } catch {
+          store.dispatch('showToast', '这首歌未能加入 Storage 归档队列');
+        }
       });
     }
     this._howler.on('loaderror', (_, errCode) => {
