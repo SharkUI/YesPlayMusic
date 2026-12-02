@@ -1,3 +1,11 @@
+# YesPlayMusic Web · SharkUI
+
+这个 fork 基于 YesPlayMusic v0.4.11，日常开发在 `web` 分支。手机浏览器支持底部导航、单击点歌、迷你播放条、歌词和队列，桌面保留原有布局。自托管服务提供同源图片与音频代理，可选的播放归档接口可将任务交给宿主处理。[Web 版构建与配置](deploy/web/README.md)
+
+原项目由 [qier222/YesPlayMusic](https://github.com/qier222/YesPlayMusic) 维护。下方保留上游 v0.4.11 的项目说明。
+
+---
+
 <div align="center">
 	<a href="http://go.warp.dev/YesPlayMusic" target="_blank">
 		<sup>Special thanks to:</sup>
