@@ -300,6 +300,7 @@
 </template>
 
 <script>
+import { artworkUrl } from '@/utils/artwork';
 // The lyrics page of Apple Music is so gorgeous, so I copy the design.
 // Some of the codes are from https://github.com/sl1673495/vue-netease-music
 
@@ -356,10 +357,10 @@ export default {
       },
     },
     imageUrl() {
-      return this.player.currentTrack?.al?.picUrl + '?param=1024y1024';
+      return artworkUrl(this.player.currentTrack?.al?.picUrl, '1024y1024');
     },
     bgImageUrl() {
-      return this.player.currentTrack?.al?.picUrl + '?param=512y512';
+      return artworkUrl(this.player.currentTrack?.al?.picUrl, '512y512');
     },
     isShowLyricTypeSwitch() {
       return this.romalyric.length > 0 && this.tlyric.length > 0;
@@ -711,7 +712,7 @@ export default {
     },
     getCoverColor() {
       if (this.settings.lyricsBackground !== true) return;
-      const cover = this.currentTrack.al?.picUrl + '?param=256y256';
+      const cover = artworkUrl(this.currentTrack.al?.picUrl, '256y256');
       Vibrant.from(cover, { colorCount: 1 })
         .getPalette()
         .then(palette => {

@@ -16,7 +16,7 @@
           ><svg-icon icon-class="play" />
         </button>
       </div>
-      <img :src="imageUrl" :style="imageStyles" loading="lazy" />
+      <img :src="artwork" :style="imageStyles" loading="lazy" />
       <transition v-if="coverHover || alwaysShowShadow" name="fade">
         <div
           v-show="focus || alwaysShowShadow"
@@ -29,6 +29,7 @@
 </template>
 
 <script>
+import { artworkUrl } from '@/utils/artwork';
 export default {
   props: {
     id: { type: Number, required: true },
@@ -49,6 +50,9 @@ export default {
     };
   },
   computed: {
+    artwork() {
+      return artworkUrl(this.imageUrl);
+    },
     imageStyles() {
       let styles = {};
       if (this.fixedSize !== 0) {
@@ -66,7 +70,7 @@ export default {
     },
     shadowStyles() {
       let styles = {};
-      styles.backgroundImage = `url(${this.imageUrl})`;
+      styles.backgroundImage = `url(${this.artwork})`;
       if (this.type === 'artist') styles.borderRadius = '50%';
       return styles;
     },

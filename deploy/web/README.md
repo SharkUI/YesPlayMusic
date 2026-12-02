@@ -9,10 +9,12 @@
 ```sh
 node -e "const fs=require('fs');const p='yarn.lock';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replaceAll('https://registry.npmmirror.com/','https://registry.npmjs.org/').replaceAll('https://registry.yarnpkg.com/','https://registry.npmjs.org/'))"
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 yarn install --frozen-lockfile --ignore-engines --ignore-scripts
-ELECTRON_OVERRIDE_DIST_PATH="$PWD/node_modules/electron" NODE_OPTIONS=--openssl-legacy-provider VUE_APP_NETEASE_API_URL=/api ./node_modules/.bin/vue-cli-service build
+ELECTRON_OVERRIDE_DIST_PATH="$PWD/node_modules/electron" NODE_OPTIONS=--openssl-legacy-provider VUE_APP_NETEASE_API_URL=/api VUE_APP_ARTWORK_RELAY=1 ./node_modules/.bin/vue-cli-service build
 mkdir -p deploy/web/web
 cp -R dist/. deploy/web/web/
 docker build -t yesplaymusic-web:local deploy/web/
 ```
 
 服务在容器内使用 8080，宿主回环入口为 127.0.0.1:17981。反向代理先验证浏览器的实际来源、Host 和 Origin，再将请求交给固定回环入口。部署位置及管理命令由内网仓库 deploy/yesplaymusic/README.md 维护。
+
+Web 构建的 VUE_APP_ARTWORK_RELAY=1 启用同源封面与头像。服务仅从网易云图片节点读取固定格式的图片对象，不转发凭据或跟随重定向。缓存由浏览器持有。

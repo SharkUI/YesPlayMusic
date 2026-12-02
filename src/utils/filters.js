@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import locale from '@/locale';
+import { artworkUrl, defaultAvatar } from '@/utils/artwork';
 
 Vue.filter('formatTime', (Milliseconds, format = 'HH:MM:SS') => {
   if (!Milliseconds) return '';
@@ -60,14 +61,12 @@ Vue.filter('formatAlbumType', (type, album) => {
   }
 });
 
-Vue.filter('resizeImage', (imgUrl, size = 512) => {
-  if (!imgUrl) return '';
-  let httpsImgUrl = imgUrl;
-  if (imgUrl.slice(0, 5) !== 'https') {
-    httpsImgUrl = 'https' + imgUrl.slice(4);
-  }
-  return `${httpsImgUrl}?param=${size}y${size}`;
-});
+Vue.filter('resizeImage', (imgUrl, size = 512) =>
+  artworkUrl(imgUrl, `${size}y${size}`)
+);
+Vue.filter('avatarImage', imgUrl =>
+  artworkUrl(imgUrl, '512y512', defaultAvatar)
+);
 
 Vue.filter('formatPlayCount', count => {
   if (!count) return '';

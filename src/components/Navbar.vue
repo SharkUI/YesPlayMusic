@@ -75,6 +75,7 @@
 </template>
 
 <script>
+import { artworkUrl, defaultAvatar } from '@/utils/artwork';
 import { mapState } from 'vuex';
 import { isLooseLoggedIn, doLogout } from '@/utils/auth';
 
@@ -111,8 +112,8 @@ export default {
     },
     avatarUrl() {
       return this.data?.user?.avatarUrl && this.isLooseLoggedIn
-        ? `${this.data?.user?.avatarUrl}?param=512y512`
-        : 'http://s4.music.126.net/style/web2/img/default/default_avatar.jpg?param=60y60';
+        ? artworkUrl(this.data.user.avatarUrl, '512y512', defaultAvatar)
+        : defaultAvatar;
     },
     hasCustomTitlebar() {
       return this.enableWin32Titlebar || this.enableLinuxTitlebar;

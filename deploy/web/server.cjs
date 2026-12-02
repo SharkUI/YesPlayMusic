@@ -32,6 +32,7 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'no-referrer');
   next();
 });
+app.use('/artwork', require('./artwork.cjs'));
 app.get('/media/:key', async (req, res) => {
   const entry = streams.get(req.params.key);
   if (!entry || entry.until <= Date.now()) return res.sendStatus(404);

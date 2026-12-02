@@ -2,7 +2,7 @@ FROM node:26-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY server.cjs routes.json ./
+COPY server.cjs artwork.cjs routes.json ./
 COPY web ./web
 USER node
 CMD ["node","server.cjs"]
