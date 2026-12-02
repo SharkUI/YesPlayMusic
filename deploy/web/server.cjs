@@ -1,0 +1,85 @@
+const express = require('express');
+const path = require('node:path');
+const music = require('@neteaseapireborn/api');
+const routes = require('./routes.json');
+const {randomBytes} = require('node:crypto');
+const {Readable} = require('node:stream');
+const {pipeline} = require('node:stream/promises');
+const app = express();
+const streams = new Map();
+
+function relayUrl(track) {
+  if (!track.url) return;
+  const target = new URL(track.url);
+  if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password ||
+      target.port || !/^m[0-9]+\.music\.126\.net$/.test(target.hostname)) return;
+  target.protocol = 'https:';
+  const now = Date.now();
+  for (const [key, value] of streams) {
+    if (value.until <= now) streams.delete(key);
+  }
+  if (streams.size >= 512) streams.delete(streams.keys().next().value);
+  const key = randomBytes(24).toString('hex');
+  streams.set(key, {target, until: now + 1000 * Math.min(Number(track.expi) || 900, 3600)});
+  track.url = '/media/' + key;
+}
+const host = '127.0.0.1:17981';
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host) || req.headers['sec-fetch-site'] === 'cross-site') {
+    return res.sendStatus(403);
+  }
+  res.set('Referrer-Policy', 'no-referrer');
+  next();
+});
+app.get('/media/:key', async (req, res) => {
+  const entry = streams.get(req.params.key);
+  if (!entry || entry.until <= Date.now()) return res.sendStatus(404);
+  const range = req.headers.range;
+  if (range && !/^bytes=(?:[0-9]+-[0-9]*|-[0-9]+)$/.test(range)) return res.sendStatus(416);
+  const controller = new AbortController();
+  res.once('close', () => controller.abort());
+  try {
+    const response = await fetch(entry.target, {
+      redirect: 'error',
+      headers: range ? { Range: range } : {},
+      method: req.method,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)])
+    });
+    if (![200,206,416].includes(response.status)) {
+      await response.body?.cancel();
+      return res.sendStatus(502);
+    }
+    for (const name of ['content-type','content-length','content-range','accept-ranges']) {
+      if (response.headers.has(name)) res.set(name, response.headers.get(name));
+    }
+    res.status(response.status).set('Cache-Control','private, no-store');
+    if (!response.body) return res.end();
+    await pipeline(Readable.fromWeb(response.body), res);
+  } catch {
+    if (!res.headersSent && !res.destroyed) res.sendStatus(502);
+    else res.destroy();
+  }
+});
+app.use('/api', express.json({limit:'100kb'}), express.urlencoded({extended:false}), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const handler = Object.hasOwn(routes, req.path) && music[routes[req.path]];
+  if (!['GET','POST'].includes(req.method) || typeof handler !== 'function') return res.sendStatus(404);
+  const args = {...req.query, ...req.body};
+  for (const name of ['proxy','realIP','ip','e_r','baseUrl','domain','crypto','cookie']) delete args[name];
+  args.cookie = (req.headers.cookie || '').split(';').map(pair => pair.trim())
+    .filter(pair => /^(MUSIC_U|MUSIC_A|__csrf|NMTID|__remember_me)=/.test(pair)).join('; ');
+  try {
+    const result = await handler(args);
+    if (req.path === '/song/url' && Array.isArray(result.body?.data)) {
+      for (const track of result.body.data) relayUrl(track);
+    }
+    if (result.cookie?.length) res.setHeader('Set-Cookie', result.cookie);
+    res.status(result.status || 200).json(result.body);
+  } catch (error) {
+    res.status(Number(error.status) || 502).json({code: error.body?.code || 502, msg: error.body?.msg || 'Music API request failed'});
+  }
+});
+app.use(express.static(path.join(__dirname,'web')));
+app.get('*', (req,res) => res.sendFile(path.join(__dirname, 'web/index.html')));
+app.listen(8080, '0.0.0.0');

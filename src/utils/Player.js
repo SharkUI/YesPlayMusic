@@ -418,8 +418,9 @@ export default class {
         return source;
       });
     } else {
-      return new Promise(resolve => {
-        resolve(`https://music.163.com/song/media/outer/url?id=${track.id}`);
+      return getMP3(track.id).then(result => {
+        const url = result?.data?.[0]?.url;
+        return url ? url.replace(/^http:/, 'https:') : null;
       });
     }
   }

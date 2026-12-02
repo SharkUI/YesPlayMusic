@@ -1,0 +1,18 @@
+# Web 发行版
+
+本分支基于上游 v0.4.11。播放器源码在 src，浏览器向同源 /api 请求。该目录维护 Node 运行服务、容器构建文件和已锁定的 API 依赖。音乐由网易云返回，部分作品按账号权限仅支持试听。浏览器登录状态与部署主机私密材料留在运行环境。
+
+## 复现首个 Web 构建
+
+在一次性干净的工作树根目录，使用 Node 20 和 Yarn Classic。试用构建将锁文件的 npm 下载主机替换为官方 registry，保留 integrity。Electron 插件在加载配置时需要一个路径，Web 构建本身只使用 Vue 入口。
+
+```sh
+node -e "const fs=require('fs');const p='yarn.lock';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replaceAll('https://registry.npmmirror.com/','https://registry.npmjs.org/').replaceAll('https://registry.yarnpkg.com/','https://registry.npmjs.org/'))"
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 yarn install --frozen-lockfile --ignore-engines --ignore-scripts
+ELECTRON_OVERRIDE_DIST_PATH="$PWD/node_modules/electron" NODE_OPTIONS=--openssl-legacy-provider VUE_APP_NETEASE_API_URL=/api ./node_modules/.bin/vue-cli-service build
+mkdir -p deploy/web/web
+cp -R dist/. deploy/web/web/
+docker build -t yesplaymusic-web:local deploy/web/
+```
+
+服务在容器内使用 8080，宿主回环入口为 127.0.0.1:17981。反向代理先验证浏览器的实际来源、Host 和 Origin，再将请求交给固定回环入口。部署位置及管理命令由内网仓库 deploy/yesplaymusic/README.md 维护。
