@@ -9,6 +9,7 @@ import '@/utils/filters';
 import './registerServiceWorker';
 import { recoverArtwork } from '@/utils/artwork';
 
+import { loadSharedPlayback } from '@/utils/auth';
 import { dailyTask } from '@/utils/common';
 import '@/assets/css/global.scss';
 import '@/assets/css/mobile.scss';
@@ -43,11 +44,14 @@ Vue.use(
 Vue.config.productionTip = false;
 
 NProgress.configure({ showSpinner: false, trickleSpeed: 100 });
-dailyTask();
-
-new Vue({
-  i18n,
-  store,
-  router,
-  render: h => h(App),
-}).$mount('#app');
+async function start() {
+  await loadSharedPlayback();
+  dailyTask();
+  new Vue({
+    i18n,
+    store,
+    router,
+    render: h => h(App),
+  }).$mount('#app');
+}
+start();

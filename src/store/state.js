@@ -11,6 +11,7 @@ if (localStorage.getItem('appVersion') === null) {
 updateApp();
 
 export default {
+  sharedPlayback: { enabled: false, active: false },
   showLyrics: false,
   enableScrolling: true,
   title: 'YesPlayMusic',

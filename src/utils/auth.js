@@ -20,16 +20,48 @@ export function removeCookie(key) {
   localStorage.removeItem(`cookie-${key}`);
 }
 
+export async function loadSharedPlayback() {
+  if (process.env.VUE_APP_SHARED_PLAYBACK !== '1' || process.env.IS_ELECTRON)
+    return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch('/api/shared/status', {
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const { enabled, connected, profile } = await response.json();
+    const personal =
+      store.state.data.loginMode === 'account' && !!getCookie('MUSIC_U');
+    const active = Boolean(
+      enabled && connected && profile?.userId && !personal
+    );
+    store.commit('sharedPlayback', { enabled: Boolean(enabled), active });
+    if (active) {
+      if (store.state.data.user?.userId !== profile.userId) {
+        store.commit('updateData', { key: 'likedSongPlaylistID', value: null });
+      }
+      store.commit('updateData', { key: 'user', value: profile });
+    }
+  } catch {
+    // The ordinary browser session and anonymous player can still start.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // MUSIC_U 只有在账户登录的情况下才有
 export function isLoggedIn() {
-  return getCookie('MUSIC_U') !== undefined;
+  return store.state.sharedPlayback.active || !!getCookie('MUSIC_U');
 }
 
 // 账号登录
 export function isAccountLoggedIn() {
   return (
-    getCookie('MUSIC_U') !== undefined &&
-    store.state.data.loginMode === 'account'
+    store.state.sharedPlayback.active ||
+    (!!getCookie('MUSIC_U') && store.state.data.loginMode === 'account')
   );
 }
 
@@ -44,6 +76,7 @@ export function isLooseLoggedIn() {
 }
 
 export function doLogout() {
+  if (store.state.sharedPlayback.active) return;
   logout();
   removeCookie('MUSIC_U');
   removeCookie('__csrf');

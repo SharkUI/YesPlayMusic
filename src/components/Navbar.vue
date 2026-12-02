@@ -86,7 +86,11 @@
         <svg-icon icon-class="login" />
         {{ $t('login.login') }}
       </div>
-      <div v-if="isLooseLoggedIn" class="item" @click="logout">
+      <div
+        v-if="isLooseLoggedIn && !$store.state.sharedPlayback.active"
+        class="item"
+        @click="logout"
+      >
         <svg-icon icon-class="logout" />
         {{ $t('library.userProfileMenu.logout') }}
       </div>

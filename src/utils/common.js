@@ -176,6 +176,7 @@ export function updateHttps(url) {
 }
 
 export function dailyTask() {
+  if (store.state.sharedPlayback.active) return;
   let lastDate = store.state.data.lastRefreshCookieDate;
   if (
     isAccountLoggedIn() &&

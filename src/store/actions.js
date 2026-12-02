@@ -75,7 +75,11 @@ export default {
       // TODO:搜索ID登录的用户
     }
   },
-  fetchLikedSongsWithDetails: ({ state, commit }) => {
+  fetchLikedSongsWithDetails: async ({ state, commit, dispatch }) => {
+    if (state.sharedPlayback.active && !state.data.likedSongPlaylistID) {
+      await dispatch('fetchLikedPlaylist');
+      if (!state.data.likedSongPlaylistID) return;
+    }
     return getPlaylistDetail(state.data.likedSongPlaylistID, true).then(
       result => {
         if (result.playlist?.trackIds?.length === 0) {
@@ -105,7 +109,7 @@ export default {
         limit: 2000, // 最多只加载2000个歌单（等有用户反馈问题再修）
         timestamp: new Date().getTime(),
       }).then(result => {
-        if (result.playlist) {
+        if (result.playlist?.length) {
           commit('updateLikedXXX', {
             name: 'playlists',
             data: result.playlist,

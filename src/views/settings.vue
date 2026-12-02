@@ -20,7 +20,7 @@
           </div>
         </div>
         <div class="right">
-          <button @click="logout">
+          <button v-if="!$store.state.sharedPlayback.active" @click="logout">
             <svg-icon icon-class="logout" />
             {{ $t('settings.logout') }}
           </button>

@@ -2,6 +2,9 @@ import shortcuts from '@/utils/shortcuts';
 import cloneDeep from 'lodash/cloneDeep';
 
 export default {
+  sharedPlayback(state, value) {
+    state.sharedPlayback = value;
+  },
   updateLikedXXX(state, { name, data }) {
     state.liked[name] = data;
     if (name === 'songs') {

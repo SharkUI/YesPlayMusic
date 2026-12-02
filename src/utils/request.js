@@ -1,6 +1,7 @@
 import router from '@/router';
 import { doLogout, getCookie } from '@/utils/auth';
 import axios from 'axios';
+import store from '@/store';
 
 let baseURL = '';
 // Web 和 Electron 跑在不同端口避免同时启动时冲突
@@ -22,6 +23,9 @@ const service = axios.create({
 
 service.interceptors.request.use(function (config) {
   if (!config.params) config.params = {};
+  if (store.state.sharedPlayback.active && !config.url.startsWith('/login')) {
+    config.params._shared = '1';
+  }
   if (baseURL.length) {
     if (
       baseURL[0] !== '/' &&
@@ -75,6 +79,15 @@ service.interceptors.response.use(
       data = response.data;
     }
 
+    if (error.config?.params?._shared === '1' && data?.code === 403) {
+      store.dispatch('showToast', '共享账号仅供播放和浏览');
+      return Promise.reject(new Error('Read-only shared playback'));
+    }
+    if (error.config?.params?._shared === '1' && data?.code === 301) {
+      store.commit('sharedPlayback', { enabled: true, active: false });
+      router.push({ name: 'loginAccount' });
+      return Promise.reject(new Error('Shared playback login expired'));
+    }
     if (
       response &&
       typeof data === 'object' &&

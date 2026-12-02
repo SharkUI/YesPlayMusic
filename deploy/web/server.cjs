@@ -6,6 +6,8 @@ const {randomBytes} = require('node:crypto');
 const {Readable} = require('node:stream');
 const {pipeline} = require('node:stream/promises');
 const app = express();
+const {createSharedSession, readArgs} = require('./shared-session.cjs');
+const shared = process.env.SHARED_MUSIC_DIR && createSharedSession(process.env.SHARED_MUSIC_DIR, music);
 const streams = new Map();
 const fs = require('node:fs/promises');
 const inbox = process.env.PLAY_ARCHIVE_INBOX;
@@ -92,21 +94,52 @@ app.get('/media/:key', async (req, res) => {
 });
 app.use('/api', express.json({limit:'100kb'}), express.urlencoded({extended:false}), async (req, res) => {
   res.set('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.path === '/shared/status') {
+    try { return res.json(shared ? await shared.status() : {enabled: false, connected: false}); }
+    catch { return res.status(503).json({code: 503}); }
+  }
+  if (shared && ['/login/qr/key', '/login/qr/check'].includes(req.path)) {
+    if (req.method !== 'GET') return res.sendStatus(405);
+    try {
+      if (req.path.endsWith('/key')) await shared.status();
+      return res.json(req.path.endsWith('/key') ? await shared.key() : await shared.check(req.query.key));
+    } catch { return res.status(503).json({code: 503}); }
+  }
   const handler = Object.hasOwn(routes, req.path) && music[routes[req.path]];
   if (!['GET','POST'].includes(req.method) || typeof handler !== 'function') return res.sendStatus(404);
-  const args = {...req.query, ...req.body};
+  let args = {...req.query, ...req.body};
+  const useShared = req.query._shared === '1';
+  delete args._shared;
   for (const name of ['proxy','realIP','ip','e_r','baseUrl','domain','crypto','cookie']) delete args[name];
   args.cookie = (req.headers.cookie || '').split(';').map(pair => pair.trim())
     .filter(pair => /^(MUSIC_U|MUSIC_A|__csrf|NMTID|__remember_me)=/.test(pair)).join('; ');
   try {
+    if (useShared) {
+      const cookie = shared && await shared.cookie();
+      if (!cookie) return res.status(401).json({code: 301, msg: '共享账号需要扫码登录'});
+      args = readArgs(req.path, args, cookie);
+      if (!args) return res.status(403).json({code: 403, msg: '共享账号仅供播放和浏览'});
+    }
     const result = await handler(args);
     if (req.path === '/song/url' && Array.isArray(result.body?.data)) {
       for (const track of result.body.data) relayUrl(track);
     }
-    if (result.cookie?.length) res.setHeader('Set-Cookie', result.cookie);
+    if (!useShared && result.cookie?.length) res.setHeader('Set-Cookie', result.cookie);
+    if (useShared && result.body) {
+      delete result.body.cookie;
+      if (result.body.code === 301) {
+        shared.recheck();
+        return res.status(401).json({code: 301, msg: '共享账号需要扫码登录'});
+      }
+      if (req.path === '/user/account') {
+        const state = await shared.status();
+        return res.json({code: state.connected ? 200 : 301, profile: state.profile});
+      }
+    }
     res.status(result.status || 200).json(result.body);
   } catch (error) {
-    res.status(Number(error.status) || 502).json({code: error.body?.code || 502, msg: error.body?.msg || 'Music API request failed'});
+    if (useShared && error.body?.code === 301) shared.recheck();
+    res.status(Number(error.status) || 502).json({code: error.body?.code || 502, msg: (!useShared && error.body?.msg) || 'Music API request failed'});
   }
 });
 app.use(express.static(path.join(__dirname,'web')));

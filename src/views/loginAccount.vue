@@ -4,7 +4,9 @@
       <div class="section-1">
         <img src="/img/logos/netease-music.png" />
       </div>
-      <div class="title">{{ $t('login.loginText') }}</div>
+      <div class="title">{{
+        sharedEnabled ? '连接共享播放账号' : $t('login.loginText')
+      }}</div>
       <div class="section-2">
         <div v-show="mode === 'phone'" class="input-box">
           <div
@@ -74,6 +76,7 @@
           <div v-show="qrCodeSvg" class="qr-code-container">
             <img :src="qrCodeSvg" loading="lazy" />
           </div>
+          <button v-if="qrRetry" @click="getQrCodeKey">重新获取二维码</button>
           <div class="qr-code-info">
             {{ qrCodeInformation }}
           </div>
@@ -89,7 +92,7 @@
           <span></span>
         </button>
       </div>
-      <div class="other-login">
+      <div v-if="!sharedEnabled" class="other-login">
         <a v-show="mode !== 'email'" @click="changeMode('email')">{{
           $t('login.loginWithEmail')
         }}</a>
@@ -137,6 +140,7 @@ export default {
       password: '',
       smsCode: '',
       inputFocus: '',
+      qrRetry: false,
       qrCodeKey: '',
       qrCodeSvg: '',
       qrCodeCheckInterval: null,
@@ -144,12 +148,18 @@ export default {
     };
   },
   computed: {
+    sharedEnabled() {
+      return this.$store.state.sharedPlayback.enabled;
+    },
     isElectron() {
       return process.env.IS_ELECTRON;
     },
   },
   created() {
-    if (['phone', 'email', 'qrCode'].includes(this.$route.query.mode)) {
+    if (
+      !this.sharedEnabled &&
+      ['phone', 'email', 'qrCode'].includes(this.$route.query.mode)
+    ) {
       this.mode = this.$route.query.mode;
     }
     this.getQrCodeKey();
@@ -233,33 +243,43 @@ export default {
       }
     },
     getQrCodeKey() {
+      this.qrRetry = false;
       return loginQrCodeKey().then(result => {
-        if (result.code === 200) {
-          this.qrCodeKey = result.data.unikey;
-          QRCode.toString(
-            `https://music.163.com/login?codekey=${this.qrCodeKey}`,
-            {
-              width: 192,
-              margin: 0,
-              color: {
-                dark: '#335eea',
-                light: '#00000000',
-              },
-              type: 'svg',
-            }
-          )
-            .then(svg => {
-              this.qrCodeSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
-                svg
-              )}`;
-            })
-            .catch(err => {
-              console.error(err);
-            })
-            .finally(() => {
-              NProgress.done();
-            });
+        if (this._isDestroyed) return;
+        if (result?.shared && result.connected) {
+          window.location.replace('/library');
+          return;
         }
+        if (result?.code !== 200 || !result.data?.unikey) {
+          this.qrRetry = true;
+          this.qrCodeSvg = '';
+          this.qrCodeInformation = '暂时无法获取二维码';
+          return;
+        }
+        this.qrCodeKey = result.data.unikey;
+        QRCode.toString(
+          `https://music.163.com/login?codekey=${this.qrCodeKey}`,
+          {
+            width: 192,
+            margin: 0,
+            color: {
+              dark: '#335eea',
+              light: '#00000000',
+            },
+            type: 'svg',
+          }
+        )
+          .then(svg => {
+            this.qrCodeSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
+              svg
+            )}`;
+          })
+          .catch(err => {
+            console.error(err);
+          })
+          .finally(() => {
+            NProgress.done();
+          });
         this.checkQrCodeLogin();
       });
     },
@@ -269,7 +289,10 @@ export default {
       this.qrCodeCheckInterval = setInterval(() => {
         if (this.qrCodeKey === '') return;
         loginQrCodeCheck(this.qrCodeKey).then(result => {
+          if (!result || this._isDestroyed) return;
           if (result.code === 800) {
+            this.qrCodeKey = '';
+            clearInterval(this.qrCodeCheckInterval);
             this.getQrCodeKey(); // 重新生成QrCode
             this.qrCodeInformation = '二维码已失效，请重新扫码';
           } else if (result.code === 802) {
@@ -279,6 +302,10 @@ export default {
           } else if (result.code === 803) {
             clearInterval(this.qrCodeCheckInterval);
             this.qrCodeInformation = '登录成功，请稍等...';
+            if (result.shared) {
+              window.location.replace('/library');
+              return;
+            }
             result.code = 200;
             result.cookie = result.cookie.replaceAll(' HTTPOnly', '');
             this.handleLoginResponse(result);
