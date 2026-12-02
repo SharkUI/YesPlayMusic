@@ -350,6 +350,25 @@ export default class {
         this._nextTrackCallback();
       },
     });
+    if (
+      process.env.VUE_APP_PLAY_ARCHIVE === '1' &&
+      /^\/media\/[a-f0-9]{48}$/.test(source)
+    ) {
+      const track = this.currentTrack;
+      this._howler.once('play', () => {
+        fetch(source.replace('/media/', '/archive/'), {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: track.id,
+            title: track.name,
+            artist: (track.ar || []).map(artist => artist.name).join(', '),
+          }),
+          keepalive: true,
+        }).catch(() => {});
+      });
+    }
     this._howler.on('loaderror', (_, errCode) => {
       // https://developer.mozilla.org/en-US/docs/Web/API/MediaError/code
       // code 3: MEDIA_ERR_DECODE

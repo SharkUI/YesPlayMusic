@@ -18,3 +18,5 @@ docker build -t yesplaymusic-web:local deploy/web/
 服务在容器内使用 8080，宿主回环入口为 127.0.0.1:17981。反向代理先验证浏览器的实际来源、Host 和 Origin，再将请求交给固定回环入口。部署位置及管理命令由内网仓库 deploy/yesplaymusic/README.md 维护。
 
 Web 构建的 VUE_APP_ARTWORK_RELAY=1 启用同源封面与头像。服务仅从网易云图片节点读取固定格式的图片对象，不转发凭据或跟随重定向。缓存由浏览器持有。
+
+启用播放归档时再设置构建变量 `VUE_APP_PLAY_ARCHIVE=1`，服务端设置 `PLAY_ARCHIVE_INBOX` 指向仅供投递的私有绑定目录。Howler 开始播放后才投递，任务包含短时本机媒体句柄、原始音乐的长度和 MD5、歌名与艺人。202 表示已入队。宿主处理下载与镜像，存储路径独立于播放器。Web 归档既不需要浏览器保存目录授权，也不向宿主传递账号 Cookie。

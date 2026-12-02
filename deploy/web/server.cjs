@@ -7,6 +7,8 @@ const {Readable} = require('node:stream');
 const {pipeline} = require('node:stream/promises');
 const app = express();
 const streams = new Map();
+const fs = require('node:fs/promises');
+const inbox = process.env.PLAY_ARCHIVE_INBOX;
 
 function relayUrl(track) {
   if (!track.url) return;
@@ -20,7 +22,10 @@ function relayUrl(track) {
   }
   if (streams.size >= 512) streams.delete(streams.keys().next().value);
   const key = randomBytes(24).toString('hex');
-  streams.set(key, {target, until: now + 1000 * Math.min(Number(track.expi) || 900, 3600)});
+  const until = now + 1000 * Math.min(Number(track.expi) || 900, 3600);
+  const audio = {id: track.id, ext: String(track.type).toLowerCase(), md5: track.md5,
+    size: track.size, preview: Boolean(track.freeTrialInfo), until};
+  streams.set(key, {target, until, audio});
   track.url = '/media/' + key;
 }
 const host = '127.0.0.1:17981';
@@ -33,6 +38,29 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/artwork', require('./artwork.cjs'));
+app.post('/archive/:key', express.json({limit: '4kb'}), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const key = req.params.key;
+  const entry = streams.get(key);
+  if (!inbox || !entry || entry.until <= Date.now()) return res.sendStatus(404);
+  const {id, title, artist} = req.body || {};
+  const {audio} = entry;
+  if (!Number.isSafeInteger(id) || id !== audio.id || typeof title !== 'string' ||
+      typeof artist !== 'string') return res.sendStatus(400);
+  if (!/^(mp3|flac|aac|m4a|wav|ogg|opus|alac|aiff)$/.test(audio.ext) ||
+      !/^[a-f0-9]{32}$/.test(audio.md5) || !Number.isSafeInteger(audio.size) ||
+      audio.size <= 0 || audio.size > 1024 ** 3) return res.sendStatus(422);
+  // Publish a complete job atomically. The host worker never gets account cookies.
+  const tmp = path.join(inbox, '.' + randomBytes(16).toString('hex'));
+  try {
+    await fs.writeFile(tmp, JSON.stringify({...audio, key, title, artist}), {mode: 0o600, flag: 'wx'});
+    await fs.rename(tmp, path.join(inbox, key + '.json'));
+    res.sendStatus(202);
+  } catch {
+    await fs.unlink(tmp).catch(() => {});
+    res.sendStatus(503);
+  }
+});
 app.get('/media/:key', async (req, res) => {
   const entry = streams.get(req.params.key);
   if (!entry || entry.until <= Date.now()) return res.sendStatus(404);
